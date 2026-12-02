@@ -1,0 +1,42 @@
+{
+	"name": "Public component PHP 8.4 baseline",
+	"on": {
+		"pull_request": {},
+		"push": {
+			"branches": [
+				"main"
+			]
+		},
+		"workflow_dispatch": {}
+	},
+	"permissions": {
+		"contents": "read"
+	},
+	"jobs": {
+		"component-baseline": {
+			"runs-on": "ubuntu-24.04",
+			"timeout-minutes": 10,
+			"steps": [
+				{
+					"uses": "actions/checkout@v5",
+					"with": {
+						"persist-credentials": false,
+						"submodules": false
+					}
+				},
+				{
+					"uses": "shivammathur/setup-php@v2",
+					"with": {
+						"php-version": "8.4",
+						"coverage": "none"
+					}
+				},
+				{
+					"name": "Lint tracked PHP and MediaWiki manifests",
+					"shell": "bash",
+					"run": "set -euo pipefail\ngit ls-files -z '*.php' | xargs -0 -r -n1 php -l >/dev/null\ntest -f extension.json || test -f skin.json\nfor manifest in extension.json skin.json; do\n\tif test -f \"$manifest\"; then\n\t\tphp -r 'json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);' \"$manifest\"\n\tfi\ndone\necho 'PHP 8.4 syntax and MediaWiki manifest checks passed'"
+				}
+			]
+		}
+	}
+}
