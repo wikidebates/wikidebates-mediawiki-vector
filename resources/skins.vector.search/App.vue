@@ -50,7 +50,7 @@
 
 <script>
 const { CdxTypeaheadSearch } = mw.loader.require( 'skins.vector.search.codex.scripts' ),
-	{ defineComponent, nextTick } = require( 'vue' ),
+	{ defineComponent, nextTick, markRaw } = require( 'vue' ),
 	client = require( './restSearchClient.js' ),
 	restClient = client( mw.config ),
 	urlGenerator = require( './urlGenerator.js' )( mw.config ),
@@ -142,6 +142,9 @@ module.exports = exports = defineComponent( {
 			// The current search query. Used to detect whether a fetch response is stale.
 			currentSearchQuery: '',
 
+			// Request identity also distinguishes A to B to A input sequences.
+			activeGroupedRequest: null,
+
 			// Whether to apply a CSS class that disables the CSS transitions on the text input
 			disableTransitions: this.autofocusInput,
 
@@ -173,6 +176,10 @@ module.exports = exports = defineComponent( {
 		onInput: function ( value ) {
 			const query = value.trim();
 
+			if ( restClient.wikidebatesGrouped && this.activeGroupedRequest ) {
+				this.activeGroupedRequest.abort();
+				this.activeGroupedRequest = null;
+			}
 			this.currentSearchQuery = query;
 
 			if ( query === '' ) {
@@ -181,10 +188,11 @@ module.exports = exports = defineComponent( {
 				return;
 			}
 
-			this.updateUIWithSearchClientResult(
-				restClient.fetchByTitle( query, 10, this.showDescription ),
-				true
-			);
+			const request = restClient.fetchByTitle( query, 10, this.showDescription );
+			if ( restClient.wikidebatesGrouped ) {
+				this.activeGroupedRequest = markRaw( request );
+			}
+			this.updateUIWithSearchClientResult( request, true );
 		},
 
 		/**
@@ -220,6 +228,19 @@ module.exports = exports = defineComponent( {
 
 			search.fetch
 				.then( ( data ) => {
+					if ( restClient.wikidebatesGrouped && replaceResults ) {
+						if ( this.activeGroupedRequest !== search ) {
+							return;
+						}
+						this.activeGroupedRequest = null;
+						// Codex debounces its input event. Discard a response if the
+						// actual input changed before the next debounced request.
+						const form = this.$refs.searchForm;
+						const input = form && form.$el && form.$el.querySelector( 'input[name="search"]' );
+						if ( input && input.value.trim() !== query ) {
+							return;
+						}
+					}
 					// Only use these results if they're still relevant
 					// If currentSearchQuery !== query, these results are for a previous search
 					// and we shouldn't show them.
@@ -242,6 +263,9 @@ module.exports = exports = defineComponent( {
 					instrumentation.listeners.onFetchEnd( event );
 				} )
 				.catch( () => {
+					if ( restClient.wikidebatesGrouped && this.activeGroupedRequest === search ) {
+						this.activeGroupedRequest = null;
+					}
 					// TODO: error handling
 				} );
 		},
@@ -261,6 +285,12 @@ module.exports = exports = defineComponent( {
 
 		onBlur() {
 			this.isFocused = false;
+		}
+	},
+	beforeUnmount() {
+		if ( this.activeGroupedRequest ) {
+			this.activeGroupedRequest.abort();
+			this.activeGroupedRequest = null;
 		}
 	},
 	mounted() {

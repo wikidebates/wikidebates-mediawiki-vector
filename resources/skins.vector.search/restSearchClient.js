@@ -2,6 +2,7 @@
 /** @module restSearchClient */
 
 const fetchJson = require( './fetch.js' );
+const wikidebatesSearchClient = require( './wikidebatesSearchClient.js' );
 const urlGenerator = require( './urlGenerator.js' );
 
 /**
@@ -84,6 +85,7 @@ function adaptApiResponse( config, query, restResponse, showDescription ) {
  * @typedef {Object} SearchClient
  * @property {fetchByTitle} fetchByTitle
  * @property {loadMore} [loadMore]
+ * @property {boolean} [wikidebatesGrouped]
  */
 
 /**
@@ -91,7 +93,7 @@ function adaptApiResponse( config, query, restResponse, showDescription ) {
  * @return {SearchClient}
  */
 function restSearchClient( config ) {
-	return config.get( 'wgVectorSearchClient', {
+	const nativeClient = {
 		/**
 		 * @type {fetchByTitle}
 		 */
@@ -116,7 +118,11 @@ function restSearchClient( config ) {
 				fetch: searchResponsePromise
 			};
 		}
-	} );
+	};
+	const urls = urlGenerator( config );
+	return config.get( 'wgVectorSearchClient', wikidebatesSearchClient(
+		config, nativeClient, urls.generateUrl.bind( urls )
+	) );
 }
 
 module.exports = restSearchClient;
