@@ -10,18 +10,19 @@ const stylesheet = 'resources/skins.vector.search/thumbnailAlignment.css';
 const manifest = JSON.parse( fs.readFileSync( path.join( root, 'skin.json' ), 'utf8' ) );
 assert.ok( manifest.ResourceModules[ 'skins.vector.search' ].styles.includes( stylesheet ) );
 const codex = path.resolve( process.env.WD_CODEX_STYLES );
-const css = [ 'CdxMenuItem.css', 'CdxThumbnail.css', 'CdxTypeaheadSearch.css' ]
+const css = [ 'CdxMenuItem.css', 'CdxThumbnail.css', 'CdxTypeaheadSearch.css', 'CdxSearchResultTitle.css' ]
 	.map( name => fs.readFileSync( path.join( codex, name ), 'utf8' ) ).join( '\n' );
 
-function item( id, lines, description = true, placeholder = true ) {
+function item( id, lines, description = true, placeholder = true, highlighted = true ) {
 	const label = Array( lines ).fill( 'Search result title' ).join( '<br>' );
 	return '<li id="' + id + '" class="cdx-menu-item cdx-menu-item--enabled' +
 		( description ? ' cdx-menu-item--has-description' : '' ) + '">' +
 		'<a class="cdx-menu-item__content" href="#fixture">' +
 		'<span class="cdx-menu-item__thumbnail cdx-thumbnail"><span class="cdx-thumbnail__' +
 		( placeholder ? 'placeholder' : 'image' ) + '"></span></span>' +
-		'<span class="cdx-menu-item__text"><span class="cdx-menu-item__text__label">' +
-		label + '</span>' +
+		'<span class="cdx-menu-item__text"><span class="' +
+		( highlighted ? 'cdx-search-result-title' : 'cdx-menu-item__text__label' ) + '"><bdi>' +
+		label + '</bdi></span>' +
 		( description ? '<span class="cdx-menu-item__text__description">Argument</span>' : '' ) +
 		'</span></a></li>';
 }
@@ -33,8 +34,23 @@ async function geometry( page, id ) {
 			const { x, y, width, height } = row.querySelector( selector ).getBoundingClientRect();
 			return { x, y, width, height, center: y + height / 2 };
 		};
+		const typography = selector => {
+			const element = row.querySelector( selector );
+			if ( !element ) {
+				return null;
+			}
+			const style = getComputedStyle( element );
+			return {
+				fontSize: parseFloat( style.fontSize ),
+				lineHeight: parseFloat( style.lineHeight ),
+				height: element.getBoundingClientRect().height
+			};
+		};
 		return {
 			align: getComputedStyle( content ).alignItems,
+			title: typography( '.cdx-search-result-title' ),
+			description: typography( '.cdx-menu-item__text__description' ),
+			textFontSize: parseFloat( getComputedStyle( row.querySelector( '.cdx-menu-item__text' ) ).fontSize ),
 			thumbnail: rect( '.cdx-menu-item__thumbnail' ),
 			text: rect( '.cdx-menu-item__text' ),
 			content: rect( '.cdx-menu-item__content' )
@@ -53,10 +69,10 @@ async function geometry( page, id ) {
 				'; } ul { margin: 0; padding: 0; width: 400px; }</style>' +
 				'<div class="vector-typeahead-search cdx-typeahead-search"><ul>' +
 				item( 'one', 1 ) + item( 'two', 2 ) + item( 'three', 3, true, false ) +
-				item( 'plain', 1, false ) + '</ul></div>' +
+				item( 'plain', 1, false, true, false ) + item( 'titleOnly', 3, false ) + '</ul></div>' +
 				'<div class="cdx-typeahead-search"><ul>' + item( 'outside', 3 ) +
 				'</ul></div>' );
-			const ids = [ 'one', 'two', 'three', 'plain', 'outside' ];
+			const ids = [ 'one', 'two', 'three', 'plain', 'titleOnly', 'outside' ];
 			const before = {};
 			for ( const id of ids ) {
 				before[ id ] = await geometry( page, id );
@@ -75,10 +91,27 @@ async function geometry( page, id ) {
 				assert.ok( Math.abs( after.thumbnail.center - after.text.center ) <= 1, id );
 				for ( const property of [ 'x', 'width', 'height' ] ) {
 					assert.equal( after.thumbnail[ property ], before[ id ].thumbnail[ property ], id );
-					assert.equal( after.text[ property ], before[ id ].text[ property ], id );
 				}
-				assert.equal( after.content.height, before[ id ].content.height, id );
-				console.log( 'PASS', scheme, id, 'center difference:', after.thumbnail.center - after.text.center );
+				assert.equal( after.text.x, before[ id ].text.x, id );
+				assert.equal( after.title.fontSize, before[ id ].title.fontSize, 'Title font size unchanged: ' + id );
+				assert.ok( Math.abs( after.title.lineHeight / after.title.fontSize - 1.15 ) < 0.001,
+					'Title line height 1.15: ' + id );
+				assert.ok( after.title.height < before[ id ].title.height, 'Title is more compact: ' + id );
+				if ( after.description ) {
+					assert.ok( Math.abs( after.description.fontSize / after.textFontSize - 0.75 ) < 0.001,
+						'Description at 75%: ' + id );
+				} else {
+					assert.equal( id, 'titleOnly' );
+				}
+				assert.ok( after.content.height <= before[ id ].content.height + 1,
+					'Row does not grow: ' + id );
+				if ( id === 'two' || id === 'three' || id === 'titleOnly' ) {
+					assert.ok( after.content.height < before[ id ].content.height, 'Multiline row is more compact: ' + id );
+				}
+				console.log( 'PASS', scheme, id, 'center difference:', after.thumbnail.center - after.text.center,
+					'title line-height:', after.title.lineHeight / after.title.fontSize,
+					'description scale:', after.description ? after.description.fontSize / after.textFontSize : 'none',
+					'row height:', before[ id ].content.height, '->', after.content.height );
 			}
 		}
 	} finally {
