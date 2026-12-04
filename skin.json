@@ -239,6 +239,7 @@
 				"resources/skins.vector.search/instrumentation.js",
 				"resources/skins.vector.search/fetch.js",
 				"resources/skins.vector.search/restSearchClient.js",
+				"resources/skins.vector.search/wikidebatesSearchClient.js",
 				"resources/skins.vector.search/urlGenerator.js",
 				"resources/skins.vector.search/App.vue",
 				{
