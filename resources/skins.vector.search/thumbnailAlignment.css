@@ -1,0 +1,4 @@
+/* Codex top-aligns results with descriptions; center the entire title/description block. */
+.vector-typeahead-search .cdx-menu-item--has-description .cdx-menu-item__content {
+	align-items: center;
+}

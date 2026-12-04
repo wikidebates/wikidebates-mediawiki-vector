@@ -1,0 +1,70 @@
+{
+	"name": "Vector search thumbnail alignment (Chromium)",
+	"on": {
+		"pull_request": {
+			"paths": [
+				"resources/skins.vector.search/thumbnailAlignment.css",
+				"skin.json",
+				"tests/native-search/thumbnailAlignment.cjs",
+				".github/workflows/search-thumbnail-alignment.yml"
+			]
+		},
+		"push": {
+			"branches": [
+				"main"
+			],
+			"paths": [
+				"resources/skins.vector.search/thumbnailAlignment.css",
+				"skin.json",
+				"tests/native-search/thumbnailAlignment.cjs",
+				".github/workflows/search-thumbnail-alignment.yml"
+			]
+		},
+		"workflow_dispatch": {}
+	},
+	"permissions": {
+		"contents": "read"
+	},
+	"jobs": {
+		"thumbnail-alignment": {
+			"runs-on": "ubuntu-24.04",
+			"timeout-minutes": 10,
+			"steps": [
+				{
+					"uses": "actions/checkout@v5",
+					"with": {
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v5",
+					"with": {
+						"repository": "wikidebates/wikidebates-mediawiki-farm",
+						"ref": "5e8972204dcf5c50b3d0315b6e6b734aa8435abd",
+						"path": ".alignment-lab/mediawiki",
+						"sparse-checkout": "resources/lib/codex/modules",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/setup-node@v7.1.0",
+					"with": {
+						"node-version": "22"
+					}
+				},
+				{
+					"name": "Install pinned browser test runtime",
+					"run": "npm install --prefix .alignment-lab --no-audit --no-fund --ignore-scripts --package-lock=false playwright-core@1.56.1\nnode .alignment-lab/node_modules/playwright-core/cli.js install --with-deps chromium"
+				},
+				{
+					"name": "Verify Codex geometry using the shipped MediaWiki styles",
+					"env": {
+						"WD_CODEX_STYLES": "${{ github.workspace }}/.alignment-lab/mediawiki/resources/lib/codex/modules",
+						"NODE_PATH": "${{ github.workspace }}/.alignment-lab/node_modules"
+					},
+					"run": "node tests/native-search/thumbnailAlignment.cjs"
+				}
+			]
+		}
+	}
+}

@@ -229,6 +229,9 @@
 			]
 		},
 		"skins.vector.search": {
+			"styles": [
+				"resources/skins.vector.search/thumbnailAlignment.css"
+			],
 			"dependencies": [
 				"web2017-polyfills",
 				"mediawiki.util",
