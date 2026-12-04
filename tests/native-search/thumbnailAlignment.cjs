@@ -30,9 +30,13 @@ function item( id, lines, description = true, placeholder = true, highlighted = 
 async function geometry( page, id ) {
 	return page.locator( '#' + id ).evaluate( row => {
 		const content = row.querySelector( '.cdx-menu-item__content' );
+		// Compact preceding items move this row in the document. Compare geometry
+		// relative to its own content box, not absolute viewport positions.
+		const originY = content.getBoundingClientRect().y;
 		const rect = selector => {
 			const { x, y, width, height } = row.querySelector( selector ).getBoundingClientRect();
-			return { x, y, width, height, center: y + height / 2 };
+			const relativeY = y - originY;
+			return { x, y: relativeY, width, height, center: relativeY + height / 2 };
 		};
 		const typography = selector => {
 			const element = row.querySelector( selector );
