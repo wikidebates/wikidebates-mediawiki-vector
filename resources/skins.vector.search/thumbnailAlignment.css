@@ -2,3 +2,11 @@
 .vector-typeahead-search .cdx-menu-item--has-description .cdx-menu-item__content {
 	align-items: center;
 }
+
+.vector-typeahead-search .cdx-menu-item__text__description {
+	font-size: 75%;
+}
+
+.vector-typeahead-search .cdx-search-result-title {
+	line-height: 1.15;
+}
