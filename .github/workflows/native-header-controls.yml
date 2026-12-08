@@ -1,0 +1,91 @@
+{
+	"name": "Native edit control placement in actual Vector",
+	"on": {
+		"pull_request": {
+			"paths": [
+				"includes/SkinVector22.php",
+				"includes/SkinVectorLegacy.php",
+				".github/workflows/native-header-controls.yml"
+			]
+		},
+		"workflow_dispatch": {}
+	},
+	"permissions": {
+		"contents": "read"
+	},
+	"jobs": {
+		"native-header-controls": {
+			"runs-on": "ubuntu-24.04",
+			"timeout-minutes": 20,
+			"steps": [
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"repository": "wikimedia/mediawiki",
+						"ref": "1.43.12",
+						"path": ".header-lab/mediawiki",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"path": ".header-lab/mediawiki/skins/Vector",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"repository": "wikidebates/wikidebates-core",
+						"ref": "3a5b04ab41090ae726c2d2fc68d94d4eed6b155c",
+						"path": ".header-lab/core",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"repository": "wikidebates/wikidebates-mediawiki-farm",
+						"ref": "b657c25b9ff7440efda11b93b7121e80d5fd4bb8",
+						"path": ".header-lab/farm",
+						"sparse-checkout": "extensions/PageFormsWikidebates",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "shivammathur/setup-php@v2",
+					"with": {
+						"php-version": "8.4",
+						"coverage": "none",
+						"extensions": "mbstring, intl, xml, pdo_sqlite, sqlite3, curl",
+						"tools": "composer"
+					}
+				},
+				{
+					"uses": "actions/setup-node@v7.1.0",
+					"with": {
+						"node-version": "22",
+						"cache": "npm",
+						"cache-dependency-path": ".header-lab/core/tests/package-lock.json"
+					}
+				},
+				{
+					"name": "Prepare exact Core and PageForms candidates without SMW",
+					"run": "set -euo pipefail\nbash -n .header-lab/core/tests/nativeSearchHttp/run.sh\nnode --check .header-lab/core/tests/nativeSearchHttp/editControls.cjs\nmv .header-lab/farm/extensions/PageFormsWikidebates .header-lab/mediawiki/extensions/\ncomposer install --working-dir=.header-lab/mediawiki --no-interaction --prefer-dist --no-progress\nnpm ci --prefix .header-lab/core/tests --ignore-scripts\nnode .header-lab/core/tests/node_modules/playwright-core/cli.js install --with-deps chromium"
+				},
+				{
+					"name": "Verify server-rendered header positions and H2 editing in both languages",
+					"env": {
+						"MW_INSTALL_PATH": "${{ github.workspace }}/.header-lab/mediawiki",
+						"WD_NATIVE_SEARCH_DISPOSABLE": "1",
+						"WD_NATIVE_EDIT_CONTROLS": "1",
+						"WD_NATIVE_HEADER_PLACEMENT": "1",
+						"WD_NATIVE_HEADER_MENUS": "1"
+					},
+					"run": "bash .header-lab/core/tests/nativeSearchHttp/run.sh fr vector-2022\nbash .header-lab/core/tests/nativeSearchHttp/run.sh en vector-2022"
+				}
+			]
+		}
+	}
+}

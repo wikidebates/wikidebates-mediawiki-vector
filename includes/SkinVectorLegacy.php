@@ -167,6 +167,14 @@ class SkinVectorLegacy extends SkinMustache {
 	}
 
 	/**
+	 * Opt in only when the matching Core output adapter is installed.
+	 * The ordinary skin template and old Wikidebates client remain usable.
+	 */
+	public function wikidebatesNativeHeaderControls(): bool {
+		return class_exists( \MediaWiki\Extension\Wikidebates\NativeHeaderControls::class );
+	}
+
+	/**
 	 * @inheritDoc
 	 */
 	public function getTemplateData(): array {
@@ -193,6 +201,8 @@ class SkinVectorLegacy extends SkinMustache {
 		// skin version user preference. To avoid T302461 we need to unset it here.
 		// This shouldn't be run on SkinVector22.
 		unset( $parentData['data-toc'] );
-		return $parentData;
+		return $this->wikidebatesNativeHeaderControls() ?
+			\MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $parentData, $this->getOutput(), $this->getSkinName() ) :
+			$parentData;
 	}
 }
