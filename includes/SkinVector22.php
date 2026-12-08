@@ -322,6 +322,14 @@ class SkinVector22 extends SkinMustache {
 	}
 
 	/**
+	 * Opt in only when the matching Core output adapter is installed.
+	 * The ordinary skin template and old Wikidebates client remain usable.
+	 */
+	public function wikidebatesNativeHeaderControls(): bool {
+		return class_exists( \MediaWiki\Extension\Wikidebates\NativeHeaderControls::class );
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getTemplateData(): array {
@@ -518,12 +526,15 @@ class SkinVector22 extends SkinMustache {
 			}
 		}
 
-		return array_merge( $parentData, [
+		$data = array_merge( $parentData, [
 			'is-language-in-content' => $this->isLanguagesInContent(),
 			'has-buttons-in-content-top' => $this->isLanguagesInContentAt( 'top' ) || $hasAddTopicButton,
 			'is-language-in-content-bottom' => $this->isLanguagesInContentAt( 'bottom' ),
 			// Cast empty string to null
 			'html-subtitle' => $parentData['html-subtitle'] === '' ? null : $parentData['html-subtitle'],
 		] );
+		return $this->wikidebatesNativeHeaderControls() ?
+			\MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $data, $this->getOutput(), $this->getSkinName() ) :
+			$data;
 	}
 }
