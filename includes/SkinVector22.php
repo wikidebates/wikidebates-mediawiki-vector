@@ -533,6 +533,11 @@ class SkinVector22 extends SkinMustache {
 			// Cast empty string to null
 			'html-subtitle' => $parentData['html-subtitle'] === '' ? null : $parentData['html-subtitle'],
 		] );
+		// Exactly one real dropdown receives the optional native editor.
+		if ( isset( $data['data-lang-dropdown'] ) && is_array( $data['data-lang-dropdown'] ) &&
+			( (bool)$data['has-buttons-in-content-top'] !== (bool)$data['is-language-in-content-bottom'] ) ) {
+			$data['data-lang-dropdown']['wk-native-language-slot'] = true;
+		}
 		return $this->wikidebatesNativeHeaderControls() ?
 			\MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $data, $this->getOutput(), $this->getSkinName() ) :
 			$data;
