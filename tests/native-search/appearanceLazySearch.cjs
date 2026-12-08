@@ -1,0 +1,73 @@
+'use strict';
+
+const assert = require( 'node:assert/strict' );
+const fs = require( 'node:fs' );
+const path = require( 'node:path' );
+const { chromium } = require( 'playwright-core' );
+
+const origin = 'http://127.0.0.1:8767';
+const lab = process.env.WD_NATIVE_SEARCH_LAB;
+assert.ok( lab && path.basename( lab ).startsWith( 'wd-native-search-http.' ) &&
+	fs.readFileSync( path.join( lab, '.disposable' ), 'utf8' ) === 'native-search-http' );
+assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
+
+(async () => {
+	const browser = await chromium.launch( { headless: true, args: [ '--no-sandbox' ] } );
+	try {
+		const context = await browser.newContext( { viewport: { width: 1600, height: 900 } } );
+		await context.route( '**/*', route => {
+			const url = new URL( route.request().url() );
+			return /^https?:$/.test( url.protocol ) && url.origin !== origin ? route.abort() : route.continue();
+		} );
+		const page = await context.newPage();
+		const errors = [];
+		page.on( 'pageerror', error => errors.push( error.message ) );
+		const response = await page.goto( origin + '/index.php?title=Zebralab_home&useskin=vector-2022' );
+		assert.equal( response.status(), 200 );
+		const large = page.locator( '#skin-client-pref-vector-feature-custom-font-size-value-2' );
+		const label = page.locator( 'label[for="skin-client-pref-vector-feature-custom-font-size-value-2"]' );
+		await label.waitFor( { state: 'visible' } );
+		const state = () => page.evaluate( () => ( {
+			appearance: mw.loader.getState( 'skins.vector.clientPreferences' ),
+			styles: mw.loader.getState( 'skins.vector.search.codex.styles' ),
+			scripts: mw.loader.getState( 'skins.vector.search.codex.scripts' ),
+			search: mw.loader.getState( 'skins.vector.search' ),
+			vue: mw.loader.getState( 'vue' )
+		} ) );
+		const before = await state();
+		assert.equal( before.appearance, 'ready' );
+		assert.equal( before.styles, 'ready' );
+		assert.equal( before.scripts, 'registered' );
+		assert.equal( before.search, 'registered' );
+		assert.equal( before.vue, 'registered' );
+		assert.ok( await large.isEnabled() );
+		assert.ok( await label.evaluate( element => {
+			const icon = element.parentElement.querySelector( '.cdx-radio__icon' );
+			return icon && icon.getBoundingClientRect().width > 0;
+		} ), 'native appearance controls keep their Codex styles' );
+		await label.click();
+		await page.waitForFunction( () => document.documentElement.classList.contains( 'vector-feature-custom-font-size-clientpref-2' ) );
+		assert.ok( await large.isChecked() );
+		assert.deepEqual( await state(), before, 'appearance does not initialize search' );
+		await page.reload();
+		await label.waitFor( { state: 'visible' } );
+		assert.ok( await large.isChecked(), 'anonymous appearance setting survives reload' );
+		assert.deepEqual( await state(), before );
+		const raw = page.locator( '.vector-search-box input[name="search"]:visible' ).first();
+		await raw.focus();
+		await page.waitForFunction( () => mw.loader.getState( 'skins.vector.search' ) === 'ready' );
+		const search = page.locator( '.vector-typeahead-search input[name="search"]:visible' ).first();
+		await search.waitFor( { state: 'visible' } );
+		const after = await state();
+		assert.equal( after.scripts, 'ready' );
+		assert.equal( after.vue, 'ready' );
+		assert.equal( after.search, 'ready' );
+		assert.deepEqual( errors, [] );
+		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'native appearance without Vue; first keyboard focus loads search', before, after );
+	} finally {
+		await browser.close();
+	}
+})().catch( error => {
+	console.error( error );
+	process.exitCode = 1;
+} );
