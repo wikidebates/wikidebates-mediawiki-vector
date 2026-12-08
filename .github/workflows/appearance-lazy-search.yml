@@ -1,0 +1,83 @@
+{
+	"name": "Vector native appearance and lazy search (MW 1.43, Chromium)",
+	"on": {
+		"pull_request": {
+			"paths": [
+				"resources/skins.vector.js/skin.js",
+				"resources/skins.vector.js/searchLoader.js",
+				"resources/skins.vector.clientPreferences/**",
+				"resources/skins.vector.search/**",
+				"skin.json",
+				"tests/native-search/appearanceLazySearch.cjs",
+				"tests/native-search/appearanceLabEntry.cjs",
+				".github/workflows/appearance-lazy-search.yml"
+			]
+		},
+		"workflow_dispatch": {}
+	},
+	"permissions": {
+		"contents": "read"
+	},
+	"jobs": {
+		"appearance-lazy-search": {
+			"runs-on": "ubuntu-24.04",
+			"timeout-minutes": 20,
+			"steps": [
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"repository": "wikimedia/mediawiki",
+						"ref": "1.43.12",
+						"path": ".appearance-lab/mediawiki",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"path": ".appearance-lab/mediawiki/skins/Vector",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "actions/checkout@v7.0.1",
+					"with": {
+						"repository": "wikidebates/wikidebates-core",
+						"ref": "47fece6d1597f549dee5b7bf154c46006e143d95",
+						"path": ".appearance-lab/core",
+						"persist-credentials": false
+					}
+				},
+				{
+					"uses": "shivammathur/setup-php@v2",
+					"with": {
+						"php-version": "8.4",
+						"coverage": "none",
+						"extensions": "mbstring, intl, xml, pdo_sqlite, sqlite3, curl",
+						"tools": "composer"
+					}
+				},
+				{
+					"uses": "actions/setup-node@v7.1.0",
+					"with": {
+						"node-version": "22",
+						"cache": "npm",
+						"cache-dependency-path": ".appearance-lab/core/tests/package-lock.json"
+					}
+				},
+				{
+					"name": "Prepare disposable MediaWiki and preserve original browser tests",
+					"run": "set -euo pipefail\nlab=.appearance-lab/core/tests/nativeSearchHttp\nvector=.appearance-lab/mediawiki/skins/Vector/tests/native-search\nmv \"$lab/browser.cjs\" \"$lab/browser-original.cjs\"\ncp \"$vector/appearanceLazySearch.cjs\" \"$lab/appearanceLazySearch.cjs\"\ncp \"$vector/appearanceLabEntry.cjs\" \"$lab/browser.cjs\"\nnode --check \"$lab/browser.cjs\"\nnode --check \"$lab/appearanceLazySearch.cjs\"\ncomposer install --working-dir=.appearance-lab/mediawiki --no-interaction --prefer-dist --no-progress\nnpm ci --prefix .appearance-lab/core/tests --ignore-scripts\nnode .appearance-lab/core/tests/node_modules/playwright-core/cli.js install --with-deps chromium"
+				},
+				{
+					"name": "Verify real appearance controls and lazy search in both languages",
+					"env": {
+						"MW_INSTALL_PATH": "${{ github.workspace }}/.appearance-lab/mediawiki",
+						"WD_NATIVE_SEARCH_DISPOSABLE": "1"
+					},
+					"run": "bash .appearance-lab/core/tests/nativeSearchHttp/run.sh fr vector-2022\nbash .appearance-lab/core/tests/nativeSearchHttp/run.sh en vector-2022"
+				}
+			]
+		}
+	}
+}

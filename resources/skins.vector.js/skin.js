@@ -76,8 +76,9 @@ function main( window ) {
 	if ( appearanceMenuExists ) {
 		mw.loader.using( [
 			'skins.vector.clientPreferences',
-			'skins.vector.search.codex.styles',
-			'skins.vector.search.codex.scripts'
+			// Appearance renders native DOM controls; only the Codex CSS is needed.
+			// Leave the search scripts and Vue to the focus-triggered search loader.
+			'skins.vector.search.codex.styles'
 		] ).then( () => {
 			const clientPreferences = require( /** @type {string} */ ( 'skins.vector.clientPreferences' ) );
 			const clientPreferenceConfig = ( require( './clientPreferences.json' ) );
