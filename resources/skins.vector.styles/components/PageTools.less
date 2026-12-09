@@ -19,3 +19,16 @@
 		display: block;
 	}
 }
+
+// Hide the landmark if every native tools portlet is empty. Keep the DOM so
+// mw.util.addPortletLink can still reveal a tools menu populated by a gadget.
+// Overflow-only actions must remain available at narrow viewport widths.
+.vector-page-tools-landmark:has( .vector-page-tools ):not( :has( .vector-page-tools .vector-menu:not( .emptyPortlet ) ) ) {
+	&:not( :has( .vector-has-collapsible-items ) ) {
+		display: none;
+	}
+
+	@media ( min-width: @min-width-breakpoint-tablet ) {
+		display: none;
+	}
+}
