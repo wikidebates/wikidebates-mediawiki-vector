@@ -10,7 +10,8 @@
 				"skin.json",
 				"tests/native-search/appearanceLazySearch.cjs",
 				"tests/native-search/appearanceLabEntry.cjs",
-				".github/workflows/appearance-lazy-search.yml"
+				".github/workflows/appearance-lazy-search.yml",
+				"resources/skins.vector.styles/components/PageTools.less"
 			]
 		},
 		"workflow_dispatch": {}
