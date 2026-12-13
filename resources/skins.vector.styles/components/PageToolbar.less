@@ -49,3 +49,18 @@
 		.mixin-vector-dropdown-content-flip();
 	}
 }
+
+// Remove the complete empty toolbar row, including its bottom shadow and margin.
+// The wrapper remains mounted so the grid and addPortletLink still have a target.
+// Use the actual contents rather than only the possibly stale emptyPortlet flag.
+@media ( min-width: @min-width-breakpoint-tablet ) {
+	.vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, [hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden] ) ) ) ) .vector-page-toolbar-container {
+		display: none;
+	}
+}
+
+@media ( max-width: @max-width-breakpoint-mobile ) {
+	.vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, .mw-portlet-views, [hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden] ) ), .vector-has-collapsible-items:not( [hidden] ) .vector-menu-content-list > li.vector-more-collapsible-item:not( [hidden], [data-vector-menu-item-hidden] ) ) ) .vector-page-toolbar-container {
+		display: none;
+	}
+}

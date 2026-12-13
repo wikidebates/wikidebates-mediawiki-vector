@@ -97,8 +97,61 @@ function getAvailableViewMenuWidth() {
 
 	// returning zero instead of negative number makes boolean conversion easier.
 	return Math.max( 0,
-		toolbar.clientWidth - leftToolbarItems.clientWidth - rightToolbarItems.clientWidth
+		// An empty toolbar has no layout box, but its wrapper retains the page width.
+		( toolbar.clientWidth || ( toolbar.parentElement && toolbar.parentElement.clientWidth ) || 0 ) -
+			leftToolbarItems.clientWidth - rightToolbarItems.clientWidth
 	);
+}
+
+/**
+ * Account for actions hidden by site CSS or gadgets, not just empty HTML.
+ * A closed dropdown inherits visibility:hidden, so inspect display only.
+ * Never read the display of a parent hidden by the empty-menu CSS itself.
+ * CSS handles the initial structural case even without JavaScript.
+ *
+ * @param {Window} win
+ */
+function initEmptyMenuItems( win ) {
+	const doc = win.document;
+	const roots = [ doc.querySelector( '.vector-page-toolbar' ), doc.getElementById( 'vector-page-tools' ) ].filter( Boolean );
+	if ( !roots.length ) {
+		return;
+	}
+
+	const selector = '.vector-menu-content-list > li, .vector-menu-content > :not( .vector-menu-content-list )';
+	let pending = false;
+	const update = () => {
+		pending = false;
+		const items = new Set();
+		roots.forEach( ( root ) => {
+			root.querySelectorAll( selector ).forEach( ( item ) => items.add( item ) );
+		} );
+		items.forEach( ( item ) => {
+			const action = item.querySelector( ':scope > a, :scope > button' );
+			const hidden = win.getComputedStyle( item ).display === 'none' ||
+				( action && win.getComputedStyle( action ).display === 'none' );
+			item.toggleAttribute( 'data-vector-menu-item-hidden', !!hidden );
+		} );
+	};
+	const schedule = () => {
+		if ( !pending ) {
+			pending = true;
+			win.requestAnimationFrame( update );
+		}
+	};
+	// Watch only the navigation DOM, not the article. The marker is deliberately
+	// excluded from the observed attributes, so updating it cannot loop.
+	const observer = new win.MutationObserver( schedule );
+	roots.forEach( ( root ) => observer.observe( root, {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeFilter: [ 'class', 'style', 'hidden' ]
+	} ) );
+	observer.observe( doc.documentElement, { attributes: true, attributeFilter: [ 'class' ] } );
+	win.addEventListener( 'resize', schedule, { passive: true } );
+	win.addEventListener( 'load', schedule, { once: true } );
+	update();
 }
 
 const /** @type {Array<HTMLElement>} */handledLinks = [];
@@ -168,5 +221,6 @@ mw.hook( 'util.addPortletLink' ).add( addPortletLinkHandler );
 
 module.exports = {
 	dropdownMenus,
-	addPortletLinkHandler: addPortletLinkHandler
+	addPortletLinkHandler: addPortletLinkHandler,
+	initEmptyMenuItems: initEmptyMenuItems
 };

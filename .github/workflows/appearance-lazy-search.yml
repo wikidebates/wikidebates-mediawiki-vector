@@ -11,7 +11,11 @@
 				"tests/native-search/appearanceLazySearch.cjs",
 				"tests/native-search/appearanceLabEntry.cjs",
 				".github/workflows/appearance-lazy-search.yml",
-				"resources/skins.vector.styles/components/PageTools.less"
+				"resources/skins.vector.styles/components/PageTools.less",
+				"resources/skins.vector.styles/components/PageToolbar.less",
+				"resources/skins.vector.styles/components/Dropdown.less",
+				"resources/skins.vector.styles/layouts/screen.less",
+				"resources/skins.vector.js/dropdownMenus.js"
 			]
 		},
 		"workflow_dispatch": {}

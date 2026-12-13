@@ -42,6 +42,11 @@ body {
 .vector-page-titlebar {
 	.mixin-clearfix();
 	box-shadow: none;
+
+	&:not( .vector-page-titlebar-blank ) {
+		padding-bottom: @spacing-50;
+	}
+
 	// Faux bottom border that stretches to the edges
 	// of the *content*, not the full width of the box.
 	&::after {
@@ -52,7 +57,7 @@ body {
 		left: 0;
 		right: 0;
 		height: 1px;
-		background-color: @border-color-base;
+		background-color: @border-color-subtle;
 	}
 
 	&-blank::after {
