@@ -14,6 +14,40 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 (async () => {
 	const browser = await chromium.launch( { headless: true, args: [ '--no-sandbox' ] } );
 	try {
+		// Assert the first HTTP render, with neither JavaScript nor CSS able to
+		// rescue a visible empty toolbar. The hooks run in PHP in the lab.
+		const noScript = await browser.newContext( {
+			javaScriptEnabled: false,
+			viewport: { width: 1600, height: 900 }
+		} );
+		await noScript.route( '**/*', route =>
+			route.request().resourceType() === 'document' &&
+			new URL( route.request().url() ).origin === origin ? route.continue() : route.abort()
+		);
+		const firstPage = await noScript.newPage();
+		const fixtureUrl = origin + '/index.php?title=Special:RecentChanges&useskin=vector-2022&wd-toolbar-fixture=';
+		const firstToolbar = firstPage.locator( '.vector-page-toolbar-container' );
+		assert.equal( ( await firstPage.goto( fixtureUrl + 'empty' ) ).status(), 200 );
+		assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), '' );
+		assert.equal( await firstToolbar.evaluate( node => getComputedStyle( node ).display ), 'none' );
+		assert.equal( await firstPage.locator( '#vector-page-tools-dropdown' ).isVisible(), false );
+		assert.equal( await firstPage.locator( '#p-tb' ).count(), 1, 'Keep the portlet API target' );
+		assert.equal( await firstPage.locator( '#p-tb' ).getAttribute( 'data-vector-server-empty' ), '' );
+		assert.equal( await firstPage.locator( '.vector-page-tools-landmark[data-vector-server-empty]' ).count(), 2 );
+		for ( const [ mode, id ] of [
+			[ 'tool', '#t-wd-server-fixture' ],
+			[ 'tab', '#ca-wd-server-fixture' ],
+			[ 'portal', '#t-wd-portal-fixture' ]
+		] ) {
+			assert.equal( ( await firstPage.goto( fixtureUrl + mode ) ).status(), 200 );
+			assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), null, mode + ' has useful content' );
+			assert.equal( await firstPage.locator( id ).count(), 1, mode + ' survives the server decision' );
+			if ( mode !== 'tab' ) {
+				assert.equal( await firstPage.locator( '#p-tb' ).getAttribute( 'data-vector-server-empty' ), null );
+			}
+		}
+		await noScript.close();
+		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'server-rendered empty toolbar, no CSS or JavaScript; tool, tab and portal preserved' );
 		const context = await browser.newContext( { viewport: { width: 1600, height: 900 } } );
 		await context.route( '**/*', route => {
 			const url = new URL( route.request().url() );
@@ -163,6 +197,21 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 			document.getElementById( 'p-tb' ).style.display = '';
 		} );
 		await toolsLandmark.waitFor( { state: 'visible' } );
+		// Repeat on an initially empty server response with real ResourceLoader.
+		await page.setViewportSize( { width: 600, height: 900 } );
+		assert.equal( ( await page.goto( fixtureUrl + 'empty' ) ).status(), 200 );
+		await page.evaluate( () => mw.loader.using( [ 'mediawiki.util', 'skins.vector.js' ] ) );
+		const initialRow = page.locator( '.vector-page-toolbar-container' );
+		assert.equal( await initialRow.isVisible(), false );
+		assert.equal( await initialRow.getAttribute( 'data-vector-server-empty' ), '' );
+		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Dynamic fixture', 't-wd-server-dynamic' ) );
+		await initialRow.waitFor( { state: 'visible' } );
+		assert.equal( await initialRow.getAttribute( 'data-vector-server-empty' ), null );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).check();
+		await page.locator( '#t-wd-server-dynamic a' ).waitFor( { state: 'visible' } );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).uncheck();
+		await page.evaluate( () => document.getElementById( 't-wd-server-dynamic' ).remove() );
+		await initialRow.waitFor( { state: 'hidden' } );
 		assert.deepEqual( errors, [] );
 		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'native appearance without Vue; first keyboard focus loads search', before, after );
 	} finally {
