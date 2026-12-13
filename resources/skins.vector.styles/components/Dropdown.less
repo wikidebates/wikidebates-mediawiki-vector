@@ -73,3 +73,12 @@
 		.mixin-vector-dropdown-menu-item();
 	}
 }
+
+// Ordinary list-based dropdowns (variants, user links and gadget portlets)
+// must not expose an empty trigger. Keep non-list controls or information.
+// Escape the complex selector for MediaWiki 1.43 less.php.
+@wk-empty-list-dropdown: ~".vector-dropdown:has( > .vector-dropdown-content > .vector-menu ):not( :has( > .vector-dropdown-content > :not( .vector-menu, [hidden] ), > .vector-dropdown-content > .vector-menu:not( .emptyPortlet, [hidden], [data-vector-menu-hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden] ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ) ) )";
+
+@{wk-empty-list-dropdown} {
+	display: none;
+}

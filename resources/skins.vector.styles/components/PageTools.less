@@ -20,15 +20,31 @@
 	}
 }
 
-// Hide the landmark if every native tools portlet is empty. Keep the DOM so
-// mw.util.addPortletLink can still reveal a tools menu populated by a gadget.
-// Overflow-only actions must remain available at narrow viewport widths.
-.vector-page-tools-landmark:has( .vector-page-tools ):not( :has( .vector-page-tools .vector-menu:not( .emptyPortlet ) ) ) {
-	&:not( :has( .vector-has-collapsible-items ) ) {
+// Keep portlets mounted for mw.util.addPortletLink, but hide empty groups
+// and their landmark. Narrow viewports keep native overflow items.
+// Interpolate escaped selectors: MediaWiki 1.43 less.php cannot parse
+// selector lists nested in functional pseudo-classes directly.
+@wk-empty-tools-group: ~".vector-page-tools .vector-menu:not( :has( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden] ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ) )";
+@wk-empty-tools-group-wide: ~".vector-page-tools .vector-menu:not( :has( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ) )";
+@wk-empty-tools-narrow: ~".vector-page-tools-landmark:has( .vector-page-tools ):not( :has( .vector-page-tools .vector-menu:not( .emptyPortlet, [hidden], [data-vector-menu-hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ), .vector-page-tools .vector-has-collapsible-items:not( [hidden], [data-vector-menu-hidden] ) .vector-menu-content-list > li.vector-more-collapsible-item:not( [hidden], [data-vector-menu-item-hidden] ) ) )";
+@wk-empty-tools-wide: ~".vector-page-tools-landmark:has( .vector-page-tools ):not( :has( .vector-page-tools .vector-menu:not( .emptyPortlet, [hidden], [data-vector-menu-hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ) ) )";
+
+@{wk-empty-tools-group} {
+	display: none;
+}
+
+@media ( max-width: @max-width-breakpoint-mobile ) {
+	@{wk-empty-tools-narrow} {
+		display: none;
+	}
+}
+
+@media ( min-width: @min-width-breakpoint-tablet ) {
+	@{wk-empty-tools-group-wide} {
 		display: none;
 	}
 
-	@media ( min-width: @min-width-breakpoint-tablet ) {
+	@{wk-empty-tools-wide} {
 		display: none;
 	}
 }

@@ -67,6 +67,8 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 			await mw.loader.using( 'mediawiki.util' );
 			const tools = document.getElementById( 'vector-page-tools' );
 			const html = document.documentElement;
+			// Synchronize the fixture with the native resize handler's saved preference.
+			tools.querySelector( '.vector-pinnable-header' ).dataset.savedPinnedState = 'false';
 			html.classList.remove( 'vector-feature-page-tools-pinned-enabled' );
 			html.classList.add( 'vector-feature-page-tools-pinned-disabled' );
 			document.getElementById( 'vector-page-tools-unpinned-container' ).appendChild( tools );
@@ -79,9 +81,68 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 		const toolsLandmark = page.locator( '.vector-page-tools-landmark:has( #vector-page-tools )' );
 		assert.equal( await toolsLandmark.count(), 1 );
 		assert.equal( await toolsLandmark.isVisible(), false, 'Empty tools landmark is hidden' );
+		// Reproduce a stale/missing emptyPortlet flag as well as an empty row.
+		await page.evaluate( () => {
+			for ( const menu of document.querySelectorAll( '.vector-page-toolbar .vector-menu' ) ) {
+				menu.classList.remove( 'emptyPortlet', 'vector-has-collapsible-items' );
+				menu.querySelector( 'ul' ).replaceChildren();
+			}
+		} );
+		const toolbar = page.locator( '.vector-page-toolbar-container' );
+		assert.equal( await toolsLandmark.isVisible(), false, 'Empty tools hidden even without emptyPortlet' );
+		assert.equal( await toolbar.isVisible(), false, 'No empty toolbar row or bottom shadow' );
+		assert.equal( await page.locator( '.vector-page-titlebar' ).evaluate( ( title ) =>
+			getComputedStyle( title, '::after' ).height ), '1px', 'Title retains its own separator' );
+		for ( const theme of [ 'day', 'night' ] ) {
+			await page.evaluate( theme => {
+				const root = document.documentElement;
+				root.classList.remove( 'skin-theme-clientpref-day', 'skin-theme-clientpref-night', 'skin-theme-clientpref-os' );
+				root.classList.add( 'skin-theme-clientpref-' + theme );
+			}, theme );
+			assert.equal( await toolbar.isVisible(), false, 'Toolbar stays collapsed in ' + theme );
+			assert.equal( await page.locator( '.vector-page-titlebar' ).evaluate( ( title ) =>
+				getComputedStyle( title, '::after' ).height ), '1px' );
+		}
+
 		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Fixture', 't-wd-test' ) );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.equal( await toolsLandmark.isVisible(), true, 'A gadget can still populate and reveal the existing menu' );
 		assert.equal( await page.locator( '#t-wd-test' ).count(), 1 );
+		assert.equal( await toolbar.isVisible(), true, 'A real action restores the toolbar' );
+		await page.evaluate( () => {
+			document.getElementById( 't-wd-test' ).style.display = 'none';
+		} );
+		await toolsLandmark.waitFor( { state: 'hidden' } );
+		assert.equal( await toolbar.isVisible(), false, 'An action hidden by CSS does not leave a toolbar' );
+		await page.evaluate( () => {
+			document.getElementById( 't-wd-test' ).style.display = '';
+		} );
+		await toolsLandmark.waitFor( { state: 'visible' } );
+		assert.equal( await toolbar.isVisible(), true );
+		// On desktop overflow-only actions cannot keep the tools button alive.
+		await page.evaluate( () => {
+			const item = document.getElementById( 't-wd-test' );
+			const actions = document.getElementById( 'p-cactions' );
+			document.getElementById( 'p-tb' ).classList.add( 'emptyPortlet' );
+			actions.classList.add( 'emptyPortlet', 'vector-has-collapsible-items' );
+			item.classList.add( 'vector-more-collapsible-item' );
+			actions.querySelector( 'ul' ).appendChild( item );
+		} );
+		assert.equal( await toolsLandmark.isVisible(), false, 'Desktop hides overflow-only tools' );
+		// Codex's tablet breakpoint is 640px, not 720px. Test both sides.
+		await page.setViewportSize( { width: 650, height: 900 } );
+		assert.equal( await toolsLandmark.isVisible(), false, 'Tablet still hides desktop overflow duplicates' );
+		await page.setViewportSize( { width: 600, height: 900 } );
+		await toolsLandmark.waitFor( { state: 'visible' } );
+		assert.equal( await toolbar.isVisible(), true, 'Narrow viewport keeps overflow action reachable' );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).check();
+		await page.locator( '#t-wd-test a' ).waitFor( { state: 'visible' } );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).uncheck();
+		await page.setViewportSize( { width: 1600, height: 900 } );
+		await toolsLandmark.waitFor( { state: 'hidden' } );
+		await page.evaluate( () => {
+			document.getElementById( 'p-cactions' ).classList.remove( 'vector-has-collapsible-items' );
+		} );
 		await page.evaluate( () => {
 			document.getElementById( 't-wd-test' ).remove();
 			document.getElementById( 'p-tb' ).classList.add( 'emptyPortlet' );
@@ -92,7 +153,16 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 		} );
 		assert.equal( await toolsLandmark.isVisible(), false, 'An empty pinned tools menu is hidden too' );
 		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Fixture', 't-wd-test' ) );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.equal( await toolsLandmark.isVisible(), true, 'A populated pinned menu remains visible' );
+		await page.evaluate( () => {
+			document.getElementById( 'p-tb' ).style.display = 'none';
+		} );
+		await toolsLandmark.waitFor( { state: 'hidden' } );
+		await page.evaluate( () => {
+			document.getElementById( 'p-tb' ).style.display = '';
+		} );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.deepEqual( errors, [] );
 		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'native appearance without Vue; first keyboard focus loads search', before, after );
 	} finally {
