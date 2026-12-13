@@ -22,7 +22,8 @@
 				"includes/templates/Menu.mustache",
 				"includes/templates/Tabs.mustache",
 				"includes/templates/Dropdown/Open.mustache",
-				"tests/native-search/emptyToolbarFixture.php"
+				"tests/native-search/emptyToolbarFixture.php",
+				"tests/native-search/liveToolbarAudit.cjs"
 			]
 		},
 		"workflow_dispatch": {}
@@ -79,7 +80,14 @@
 				},
 				{
 					"name": "Prepare disposable MediaWiki and preserve original browser tests",
-					"run": "set -euo pipefail\nlab=.appearance-lab/core/tests/nativeSearchHttp\nvector=.appearance-lab/mediawiki/skins/Vector/tests/native-search\nmv \"$lab/browser.cjs\" \"$lab/browser-original.cjs\"\ncp \"$vector/appearanceLazySearch.cjs\" \"$lab/appearanceLazySearch.cjs\"\ncp \"$vector/appearanceLabEntry.cjs\" \"$lab/browser.cjs\"\nnode --check \"$lab/browser.cjs\"\nnode --check \"$lab/appearanceLazySearch.cjs\"\nphp -l \"$vector/emptyToolbarFixture.php\"\npython3 - <<'PY'\nfrom pathlib import Path\np = Path('.appearance-lab/core/tests/nativeSearchHttp/run.sh')\ns = p.read_text()\nold = \"\\\\twfLoadSkin( 'Vector' );\"\nassert s.count(old) == 1\np.write_text(s.replace(old, old + \"\\\\n\\\\trequire getenv( 'MW_INSTALL_PATH' ) . '/skins/Vector/tests/native-search/emptyToolbarFixture.php';\"))\nPY\ncomposer install --working-dir=.appearance-lab/mediawiki --no-interaction --prefer-dist --no-progress\nnpm ci --prefix .appearance-lab/core/tests --ignore-scripts\nnode .appearance-lab/core/tests/node_modules/playwright-core/cli.js install --with-deps chromium"
+					"run": "set -euo pipefail\nlab=.appearance-lab/core/tests/nativeSearchHttp\nvector=.appearance-lab/mediawiki/skins/Vector/tests/native-search\nmv \"$lab/browser.cjs\" \"$lab/browser-original.cjs\"\ncp \"$vector/appearanceLazySearch.cjs\" \"$lab/appearanceLazySearch.cjs\"\ncp \"$vector/appearanceLabEntry.cjs\" \"$lab/browser.cjs\"\ncp \"$vector/liveToolbarAudit.cjs\" \"$lab/liveToolbarAudit.cjs\"\nnode --check \"$lab/browser.cjs\"\nnode --check \"$lab/appearanceLazySearch.cjs\"\nphp -l \"$vector/emptyToolbarFixture.php\"\npython3 - <<'PY'\nfrom pathlib import Path\np = Path('.appearance-lab/core/tests/nativeSearchHttp/run.sh')\ns = p.read_text()\nold = \"\\twfLoadSkin( 'Vector' );\"\nassert s.count(old) == 1\np.write_text(s.replace(old, old + \"\\n\\trequire getenv( 'MW_INSTALL_PATH' ) . '/skins/Vector/tests/native-search/emptyToolbarFixture.php';\"))\nPY\ncomposer install --working-dir=.appearance-lab/mediawiki --no-interaction --prefer-dist --no-progress\nnpm ci --prefix .appearance-lab/core/tests --ignore-scripts\nnode .appearance-lab/core/tests/node_modules/playwright-core/cli.js install --with-deps chromium"
+				},
+				{
+					"name": "Observe public FR/EN toolbar and site CSS (read-only diagnosis)",
+					"if": "github.head_ref == 'fix/server-render-empty-toolbar'",
+					"continue-on-error": true,
+					"timeout-minutes": 3,
+					"run": "node .appearance-lab/core/tests/nativeSearchHttp/liveToolbarAudit.cjs"
 				},
 				{
 					"name": "Verify real appearance controls and lazy search in both languages",
