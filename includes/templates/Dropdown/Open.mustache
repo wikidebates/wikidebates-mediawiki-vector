@@ -2,7 +2,7 @@
 	See @typedef MenuDefinition
 }}
 {{! this template must be used with Dropdown/Close to avoid unclosed HTML tags }}
-<div id="{{id}}" class="vector-dropdown{{#class}} {{.}}{{/class}}" {{{html-tooltip}}} {{{html-user-language-attributes}}}>
+<div id="{{id}}" class="vector-dropdown{{#class}} {{.}}{{/class}}" {{{html-tooltip}}} {{{html-user-language-attributes}}}{{#is-server-empty}} data-vector-server-empty="" style="display:none"{{/is-server-empty}}>
 	{{!
 		Dropdown menus use the checkbox hack and require `input` and `label` elements.
 		The `label` element functions as the "visual" button and is hidden from screenreader users (T325026)

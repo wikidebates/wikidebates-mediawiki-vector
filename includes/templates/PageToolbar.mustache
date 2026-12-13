@@ -1,5 +1,5 @@
 <div class="vector-page-toolbar">
-	<div class="vector-page-toolbar-container">
+	<div class="vector-page-toolbar-container"{{#is-page-toolbar-server-empty}} data-vector-server-empty="" style="display:none"{{/is-page-toolbar-server-empty}}>
 		<div id="left-navigation">
 			<nav aria-label="{{msg-namespaces}}">
 				{{#data-portlets}}{{#data-associated-pages}}{{>Tabs}}{{/data-associated-pages}}{{/data-portlets}}
@@ -11,7 +11,7 @@
 				{{#data-portlets}}{{#data-views}}{{>Tabs}}{{/data-views}}{{/data-portlets}}
 			</nav>
 
-			<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}">
+			<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}"{{#is-page-tools-server-empty}} data-vector-server-empty="" style="display:none"{{/is-page-tools-server-empty}}>
 				{{#data-page-tools-dropdown}}{{>Dropdown/Open}}{{/data-page-tools-dropdown}}
 					{{#data-page-tools}}
 					{{>PinnableContainer/Unpinned/Open}}

@@ -119,9 +119,22 @@ function initEmptyMenuItems( win ) {
 	}
 
 	const selector = '.vector-menu-content-list > li, .vector-menu-content > :not( .vector-menu-content-list ), .vector-menu-heading a[href]';
+	const placeholders = Array.from( doc.querySelectorAll( '[data-vector-server-empty]' ) );
 	let pending = false;
 	const update = () => {
 		pending = false;
+		// PHP has already hidden structurally empty navigation. Only release
+		// its initial inline display restriction when a real item is inserted.
+		// Do this before measuring menus; their own display must not become
+		// a stale hidden marker. Existing responsive CSS remains authoritative.
+		placeholders.forEach( ( element ) => {
+			if ( element.hasAttribute( 'data-vector-server-empty' ) && element.querySelector( selector ) ) {
+				element.removeAttribute( 'data-vector-server-empty' );
+				if ( element.style.display === 'none' ) {
+					element.style.removeProperty( 'display' );
+				}
+			}
+		} );
 		const items = new Set();
 		const menus = new Set();
 		roots.forEach( ( root ) => {

@@ -330,6 +330,63 @@ class SkinVector22 extends SkinMustache {
 	}
 
 	/**
+	 * Use the final rendered menu data, not the potentially stale is-empty flag.
+	 * Overflow links and SkinBeforePortlet/SkinAfterPortlet HTML can make a
+	 * nominally empty portlet useful. Do not query permissions again or parse
+	 * the page body. Unknown nonempty markup is preserved conservatively.
+	 *
+	 * @param array $menu
+	 * @return bool
+	 */
+	private static function menuHasContent( array $menu ): bool {
+		foreach ( [ 'html-items', 'html-before-portal', 'html-after-portal', 'html-label' ] as $key ) {
+			if ( trim( (string)( $menu[$key] ?? '' ) ) !== '' ) {
+				return true;
+			}
+		}
+
+		return !empty( $menu['array-list-items'] );
+	}
+
+	/**
+	 * Empty controls must have no layout box in the original HTTP response,
+	 * even before ResourceLoader or JavaScript runs. Keep the portlet IDs
+	 * as invisible targets for the supported mw.util.addPortletLink API.
+	 * This decision is independent of viewport and needs no extra DB reads.
+	 *
+	 * @param array $data
+	 * @return array
+	 */
+	private static function markInitialToolbarState( array $data ): array {
+		$hasTabs = false;
+		foreach ( [ 'data-associated-pages', 'data-views' ] as $key ) {
+			if ( isset( $data['data-portlets'][$key] ) ) {
+				$hasContent = self::menuHasContent( $data['data-portlets'][$key] );
+				$data['data-portlets'][$key]['is-server-empty'] = !$hasContent;
+				$hasTabs = $hasTabs || $hasContent;
+			}
+		}
+
+		if ( isset( $data['data-variants']['data-variants-menu'] ) ) {
+			$hasVariants = self::menuHasContent( $data['data-variants']['data-variants-menu'] );
+			$data['data-variants']['data-variants-menu']['is-server-empty'] = !$hasVariants;
+			$data['data-variants']['data-variants-dropdown']['is-server-empty'] = !$hasVariants;
+			$hasTabs = $hasTabs || $hasVariants;
+		}
+
+		$hasTools = false;
+		foreach ( $data['data-page-tools']['data-menus'] ?? [] as $index => $menu ) {
+			$hasContent = self::menuHasContent( $menu );
+			$data['data-page-tools']['data-menus'][$index]['is-server-empty'] = !$hasContent;
+			$hasTools = $hasTools || $hasContent;
+		}
+
+		$data['is-page-tools-server-empty'] = !$hasTools;
+		$data['is-page-toolbar-server-empty'] = !$hasTabs && !$hasTools;
+		return $data;
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getTemplateData(): array {
@@ -538,8 +595,9 @@ class SkinVector22 extends SkinMustache {
 			( (bool)$data['has-buttons-in-content-top'] !== (bool)$data['is-language-in-content-bottom'] ) ) {
 			$data['data-lang-dropdown']['wk-native-language-slot'] = true;
 		}
-		return $this->wikidebatesNativeHeaderControls() ?
-			\MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $data, $this->getOutput(), $this->getSkinName() ) :
-			$data;
+		if ( $this->wikidebatesNativeHeaderControls() ) {
+			$data = \MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $data, $this->getOutput(), $this->getSkinName() );
+		}
+		return self::markInitialToolbarState( $data );
 	}
 }

@@ -1,6 +1,6 @@
 <div class="vector-column-end">
 	<div class="vector-sticky-pinned-container">
-		<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}">
+		<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}"{{#is-page-tools-server-empty}} data-vector-server-empty="" style="display:none"{{/is-page-tools-server-empty}}>
 			{{#data-page-tools}}
 			{{>PinnableContainer/Pinned/Open}}
 				{{! Use `#vector-page-tools-pinned-container .vector-page-tools` to target styles at this element}}
