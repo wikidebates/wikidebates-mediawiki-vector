@@ -128,7 +128,11 @@ function initEmptyMenuItems( win ) {
 		// Do this before measuring menus; their own display must not become
 		// a stale hidden marker. Existing responsive CSS remains authoritative.
 		placeholders.forEach( ( element ) => {
-			if ( element.hasAttribute( 'data-vector-server-empty' ) && element.querySelector( selector ) ) {
+			if ( element.hasAttribute( 'data-vector-server-empty' ) &&
+				Array.from( element.querySelectorAll( selector ) ).some( ( item ) =>
+					!item.closest( '[data-vector-server-suppressed]' )
+				)
+			) {
 				element.removeAttribute( 'data-vector-server-empty' );
 				if ( element.style.display === 'none' ) {
 					element.style.removeProperty( 'display' );

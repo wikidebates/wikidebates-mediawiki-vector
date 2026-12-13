@@ -564,6 +564,10 @@
 		]
 	},
 	"config": {
+		"VectorWikidebatesToolbarPolicy": {
+			"value": true,
+			"description": "@var bool Apply the existing Wikidebates Vector-2022 navigation visibility policy in PHP when Wikidebates Core is loaded."
+		},
 		"VectorWrapTablesTemporary": {
 			"value": false,
 			"description": "@var bool temporary config variable for controlling role out of tables. When enabled certain tables will be wrapped with a div"

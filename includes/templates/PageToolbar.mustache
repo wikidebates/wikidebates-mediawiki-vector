@@ -11,7 +11,7 @@
 				{{#data-portlets}}{{#data-views}}{{>Tabs}}{{/data-views}}{{/data-portlets}}
 			</nav>
 
-			<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}"{{#is-page-tools-server-empty}} data-vector-server-empty="" style="display:none"{{/is-page-tools-server-empty}}>
+			<nav class="vector-page-tools-landmark" aria-label="{{msg-vector-page-tools-nav-label}}"{{#is-page-tools-toolbar-suppressed}} data-vector-server-suppressed="" hidden style="display:none!important"{{/is-page-tools-toolbar-suppressed}}{{^is-page-tools-toolbar-suppressed}}{{#is-page-tools-server-empty}} data-vector-server-empty="" style="display:none"{{/is-page-tools-server-empty}}{{/is-page-tools-toolbar-suppressed}}>
 				{{#data-page-tools-dropdown}}{{>Dropdown/Open}}{{/data-page-tools-dropdown}}
 					{{#data-page-tools}}
 					{{>PinnableContainer/Unpinned/Open}}
