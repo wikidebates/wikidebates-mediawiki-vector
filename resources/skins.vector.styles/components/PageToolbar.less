@@ -50,17 +50,20 @@
 	}
 }
 
-// Remove the complete empty toolbar row, including its bottom shadow and margin.
-// The wrapper remains mounted so the grid and addPortletLink still have a target.
-// Use the actual contents rather than only the possibly stale emptyPortlet flag.
+// Collapse the complete empty toolbar row, including its bottom shadow.
+// Keep the grid wrapper and the native portlets available to gadgets.
+// Escape the complex selectors for the MediaWiki 1.43 LESS compiler.
+@wk-empty-toolbar-wide: ~".vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, [hidden], [data-vector-menu-hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ) ) ) .vector-page-toolbar-container";
+@wk-empty-toolbar-narrow: ~".vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, .mw-portlet-views, [hidden], [data-vector-menu-hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden], [data-vector-menu-item-hidden] ) ), .vector-has-collapsible-items:not( [hidden], [data-vector-menu-hidden] ) .vector-menu-content-list > li.vector-more-collapsible-item:not( [hidden], [data-vector-menu-item-hidden] ) ) ) .vector-page-toolbar-container";
+
 @media ( min-width: @min-width-breakpoint-tablet ) {
-	.vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, [hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden] ) ) ) ) .vector-page-toolbar-container {
+	@{wk-empty-toolbar-wide} {
 		display: none;
 	}
 }
 
 @media ( max-width: @max-width-breakpoint-mobile ) {
-	.vector-page-toolbar:not( :has( .vector-menu:not( .emptyPortlet, .mw-portlet-views, [hidden] ) :is( .vector-menu-content-list > li:not( [hidden], [data-vector-menu-item-hidden], .vector-more-collapsible-item ), .vector-menu-content > :not( .vector-menu-content-list, [hidden], [data-vector-menu-item-hidden] ), .vector-menu-heading a[href]:not( [hidden] ) ), .vector-has-collapsible-items:not( [hidden] ) .vector-menu-content-list > li.vector-more-collapsible-item:not( [hidden], [data-vector-menu-item-hidden] ) ) ) .vector-page-toolbar-container {
+	@{wk-empty-toolbar-narrow} {
 		display: none;
 	}
 }

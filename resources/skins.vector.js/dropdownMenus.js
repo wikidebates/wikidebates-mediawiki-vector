@@ -113,24 +113,31 @@ function getAvailableViewMenuWidth() {
  */
 function initEmptyMenuItems( win ) {
 	const doc = win.document;
-	const roots = [ doc.querySelector( '.vector-page-toolbar' ), doc.getElementById( 'vector-page-tools' ) ].filter( Boolean );
+	const roots = doc.querySelectorAll( '.vector-page-toolbar, .vector-page-tools, .vector-user-links' );
 	if ( !roots.length ) {
 		return;
 	}
 
-	const selector = '.vector-menu-content-list > li, .vector-menu-content > :not( .vector-menu-content-list )';
+	const selector = '.vector-menu-content-list > li, .vector-menu-content > :not( .vector-menu-content-list ), .vector-menu-heading a[href]';
 	let pending = false;
 	const update = () => {
 		pending = false;
 		const items = new Set();
+		const menus = new Set();
 		roots.forEach( ( root ) => {
 			root.querySelectorAll( selector ).forEach( ( item ) => items.add( item ) );
+			root.querySelectorAll( '.vector-menu' ).forEach( ( menu ) => menus.add( menu ) );
 		} );
 		items.forEach( ( item ) => {
 			const action = item.querySelector( ':scope > a, :scope > button' );
 			const hidden = win.getComputedStyle( item ).display === 'none' ||
 				( action && win.getComputedStyle( action ).display === 'none' );
 			item.toggleAttribute( 'data-vector-menu-item-hidden', !!hidden );
+		} );
+		// A site can hide an entire portlet rather than each of its links.
+		// This marker only controls its parent, never the portlet's own display.
+		menus.forEach( ( menu ) => {
+			menu.toggleAttribute( 'data-vector-menu-hidden', win.getComputedStyle( menu ).display === 'none' );
 		} );
 	};
 	const schedule = () => {

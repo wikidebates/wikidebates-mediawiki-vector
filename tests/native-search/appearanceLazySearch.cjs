@@ -103,6 +103,7 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 		}
 
 		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Fixture', 't-wd-test' ) );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.equal( await toolsLandmark.isVisible(), true, 'A gadget can still populate and reveal the existing menu' );
 		assert.equal( await page.locator( '#t-wd-test' ).count(), 1 );
 		assert.equal( await toolbar.isVisible(), true, 'A real action restores the toolbar' );
@@ -144,7 +145,16 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 		} );
 		assert.equal( await toolsLandmark.isVisible(), false, 'An empty pinned tools menu is hidden too' );
 		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Fixture', 't-wd-test' ) );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.equal( await toolsLandmark.isVisible(), true, 'A populated pinned menu remains visible' );
+		await page.evaluate( () => {
+			document.getElementById( 'p-tb' ).style.display = 'none';
+		} );
+		await toolsLandmark.waitFor( { state: 'hidden' } );
+		await page.evaluate( () => {
+			document.getElementById( 'p-tb' ).style.display = '';
+		} );
+		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.deepEqual( errors, [] );
 		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'native appearance without Vue; first keyboard focus loads search', before, after );
 	} finally {
