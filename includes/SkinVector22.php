@@ -54,6 +54,31 @@ class SkinVector22 extends SkinMustache {
 	 */
 	protected function runOnSkinTemplateNavigationHooks( SkinTemplate $skin, &$content_navigation ) {
 		parent::runOnSkinTemplateNavigationHooks( $skin, $content_navigation );
+		if ( $this->wikidebatesToolbarPolicyEnabled() ) {
+			// These actions are deliberately hidden by the FR/EN site CSS.
+			// Filter before Vector builds responsive copies of the views.
+			$title = $this->getTitle();
+			if ( !$title->inNamespace( NS_PROJECT ) ) {
+				foreach ( $content_navigation['views'] ?? [] as $key => $item ) {
+					if ( $key === 've-edit' || ( $item['id'] ?? '' ) === 'ca-ve-edit' ) {
+						unset( $content_navigation['views'][$key] );
+					}
+				}
+			}
+			if ( $title->inNamespace( NS_PROJECT ) &&
+				in_array( $title->getDBkey(), [ 'Bistro', 'Village_pump' ], true )
+			) {
+				foreach ( [ 'associated-pages', 'namespaces' ] as $group ) {
+					foreach ( $content_navigation[$group] ?? [] as $key => $item ) {
+						if ( $key === 'talk' || ( $item['context'] ?? '' ) === 'talk' ||
+							( $item['id'] ?? '' ) === 'ca-talk'
+						) {
+							unset( $content_navigation[$group][$key] );
+						}
+					}
+				}
+			}
+		}
 		Hooks::onSkinTemplateNavigation( $skin, $content_navigation );
 	}
 
@@ -330,6 +355,31 @@ class SkinVector22 extends SkinMustache {
 	}
 
 	/**
+	 * The Wikidebats FR/EN MediaWiki:Vector-2022.css unconditionally hides
+	 * #p-tb, hides the toolbar dropdown on RunQuery and both tools landmarks
+	 * on FormEdit. They must not be counted as visible before CSS loads.
+	 * Keep the portlet DOM for existing gadgets and the CSS for older HTML.
+	 * No site-message lookup, parser cache read, or extra SQL per request.
+	 */
+	private function wikidebatesToolbarPolicyEnabled(): bool {
+		return $this->wikidebatesNativeHeaderControls() &&
+			$this->getConfig()->get( 'VectorWikidebatesToolbarPolicy' );
+	}
+
+	private function applyWikidebatesToolbarPolicy( array $data ): array {
+		foreach ( $data['data-page-tools']['data-menus'] ?? [] as $index => $menu ) {
+			if ( ( $menu['id'] ?? '' ) === VectorComponentPageTools::TOOLBOX_ID ) {
+				$data['data-page-tools']['data-menus'][$index]['is-server-suppressed'] = true;
+			}
+		}
+		$title = $this->getTitle();
+		$isFormEdit = $title->isSpecial( 'FormEdit' );
+		$data['is-page-tools-toolbar-suppressed'] = $isFormEdit || $title->isSpecial( 'RunQuery' );
+		$data['is-page-tools-column-suppressed'] = $isFormEdit;
+		return $data;
+	}
+
+	/**
 	 * Use the final rendered menu data, not the potentially stale is-empty flag.
 	 * Overflow links and SkinBeforePortlet/SkinAfterPortlet HTML can make a
 	 * nominally empty portlet useful. Do not query permissions again or parse
@@ -339,6 +389,9 @@ class SkinVector22 extends SkinMustache {
 	 * @return bool
 	 */
 	private static function menuHasContent( array $menu ): bool {
+		if ( !empty( $menu['is-server-suppressed'] ) ) {
+			return false;
+		}
 		foreach ( [ 'html-items', 'html-before-portal', 'html-after-portal', 'html-label' ] as $key ) {
 			if ( trim( (string)( $menu[$key] ?? '' ) ) !== '' ) {
 				return true;
@@ -382,7 +435,8 @@ class SkinVector22 extends SkinMustache {
 		}
 
 		$data['is-page-tools-server-empty'] = !$hasTools;
-		$data['is-page-toolbar-server-empty'] = !$hasTabs && !$hasTools;
+		$data['is-page-toolbar-server-empty'] = !$hasTabs &&
+			( !$hasTools || !empty( $data['is-page-tools-toolbar-suppressed'] ) );
 		return $data;
 	}
 
@@ -597,6 +651,9 @@ class SkinVector22 extends SkinMustache {
 		}
 		if ( $this->wikidebatesNativeHeaderControls() ) {
 			$data = \MediaWiki\Extension\Wikidebates\NativeHeaderControls::apply( $data, $this->getOutput(), $this->getSkinName() );
+		}
+		if ( $this->wikidebatesToolbarPolicyEnabled() ) {
+			$data = $this->applyWikidebatesToolbarPolicy( $data );
 		}
 		return self::markInitialToolbarState( $data );
 	}

@@ -46,7 +46,43 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 				assert.equal( await firstPage.locator( '#p-tb' ).getAttribute( 'data-vector-server-empty' ), null );
 			}
 		}
+		// Reproduce production: populated #p-tb is intentionally hidden by
+		// site CSS. The correct decision must be in the first HTML response.
+		for ( const mode of [ 'policy-native', 'policy-tool', 'policy-portal' ] ) {
+			assert.equal( ( await firstPage.goto( fixtureUrl + mode ) ).status(), 200 );
+			assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), '' );
+			assert.equal( await firstToolbar.isVisible(), false );
+			assert.equal( await firstPage.locator( '#p-tb' ).getAttribute( 'data-vector-server-suppressed' ), '' );
+			assert.equal( await firstPage.locator( '#p-tb' ).isVisible(), false );
+		}
+		assert.equal( ( await firstPage.goto( fixtureUrl + 'policy-action' ) ).status(), 200 );
+		assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), null );
+		assert.equal( await firstPage.locator( '#ca-wd-visible-action' ).count(), 1 );
+		assert.equal( await firstPage.locator( '#p-tb' ).isVisible(), false );
+		assert.equal( ( await firstPage.goto( fixtureUrl + 'policy-ve' ) ).status(), 200 );
+		assert.equal( await firstToolbar.isVisible(), false );
+		assert.equal( await firstPage.locator( '#ca-ve-edit, #ca-more-ve-edit' ).count(), 0 );
+
+		const policyPage = ( title, mode ) => origin + '/index.php?title=' +
+			encodeURIComponent( title ) + '&useskin=vector-2022&wd-toolbar-fixture=policy-' + mode;
+		await firstPage.goto( policyPage( 'Project:Toolbar_fixture', 've' ) );
+		assert.equal( await firstPage.locator( '#ca-ve-edit' ).count(), 1, 'Project namespace keeps visual edit' );
+		assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), null );
+		for ( const title of [ 'Project:Bistro', 'Project:Village_pump' ] ) {
+			await firstPage.goto( policyPage( title, 'talk' ) );
+			assert.equal( await firstPage.locator( '#ca-talk' ).count(), 0 );
+			assert.equal( await firstToolbar.isVisible(), false );
+		}
+		await firstPage.goto( policyPage( 'Project:Toolbar_fixture', 'talk' ) );
+		assert.equal( await firstPage.locator( '#ca-talk' ).count(), 1, 'Ordinary project talk remains' );
+		assert.equal( await firstToolbar.getAttribute( 'data-vector-server-empty' ), null );
+		for ( const [ title, count ] of [ [ 'Special:RunQuery', 1 ], [ 'Special:FormEdit', 2 ] ] ) {
+			assert.equal( ( await firstPage.goto( policyPage( title, 'action' ) ) ).status(), 200 );
+			assert.equal( await firstToolbar.isVisible(), false );
+			assert.equal( await firstPage.locator( '.vector-page-tools-landmark[data-vector-server-suppressed]' ).count(), count );
+		}
 		await noScript.close();
+		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'Wikidebates toolbar policy before CSS and JavaScript' );
 		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'server-rendered empty toolbar, no CSS or JavaScript; tool, tab and portal preserved' );
 		const context = await browser.newContext( { viewport: { width: 1600, height: 900 } } );
 		await context.route( '**/*', route => {
@@ -211,6 +247,19 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 		await page.locator( '#t-wd-server-dynamic a' ).waitFor( { state: 'visible' } );
 		await page.locator( '#vector-page-tools-dropdown-checkbox' ).uncheck();
 		await page.evaluate( () => document.getElementById( 't-wd-server-dynamic' ).remove() );
+		await initialRow.waitFor( { state: 'hidden' } );
+		// Adding a gadget link to the deliberately suppressed toolbox cannot
+		// reopen a toolbar. A real permitted actions link still can.
+		assert.equal( ( await page.goto( fixtureUrl + 'policy-tool' ) ).status(), 200 );
+		await page.evaluate( () => mw.loader.using( [ 'mediawiki.util', 'skins.vector.js' ] ) );
+		await page.evaluate( () => mw.util.addPortletLink( 'p-tb', '#fixture', 'Hidden gadget', 't-wd-hidden-dynamic' ) );
+		assert.equal( await initialRow.isVisible(), false );
+		assert.equal( await initialRow.getAttribute( 'data-vector-server-empty' ), '' );
+		assert.equal( await page.locator( '#p-tb' ).isVisible(), false );
+		await page.evaluate( () => mw.util.addPortletLink( 'p-cactions', '#fixture', 'Visible gadget', 'ca-wd-visible-dynamic' ) );
+		await initialRow.waitFor( { state: 'visible' } );
+		assert.equal( await initialRow.getAttribute( 'data-vector-server-empty' ), null );
+		await page.evaluate( () => document.getElementById( 'ca-wd-visible-dynamic' ).remove() );
 		await initialRow.waitFor( { state: 'hidden' } );
 		assert.deepEqual( errors, [] );
 		console.log( 'PASS', process.env.WD_NATIVE_SEARCH_LANGUAGE, 'native appearance without Vue; first keyboard focus loads search', before, after );
