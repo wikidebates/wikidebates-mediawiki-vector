@@ -67,6 +67,8 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 			await mw.loader.using( 'mediawiki.util' );
 			const tools = document.getElementById( 'vector-page-tools' );
 			const html = document.documentElement;
+			// Synchronize the fixture with the native resize handler's saved preference.
+			tools.querySelector( '.vector-pinnable-header' ).dataset.savedPinnedState = 'false';
 			html.classList.remove( 'vector-feature-page-tools-pinned-enabled' );
 			html.classList.add( 'vector-feature-page-tools-pinned-disabled' );
 			document.getElementById( 'vector-page-tools-unpinned-container' ).appendChild( tools );
@@ -127,9 +129,15 @@ assert.equal( process.env.WD_NATIVE_SEARCH_SKIN, 'vector-2022' );
 			actions.querySelector( 'ul' ).appendChild( item );
 		} );
 		assert.equal( await toolsLandmark.isVisible(), false, 'Desktop hides overflow-only tools' );
+		// Codex's tablet breakpoint is 640px, not 720px. Test both sides.
 		await page.setViewportSize( { width: 650, height: 900 } );
+		assert.equal( await toolsLandmark.isVisible(), false, 'Tablet still hides desktop overflow duplicates' );
+		await page.setViewportSize( { width: 600, height: 900 } );
 		await toolsLandmark.waitFor( { state: 'visible' } );
 		assert.equal( await toolbar.isVisible(), true, 'Narrow viewport keeps overflow action reachable' );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).check();
+		await page.locator( '#t-wd-test a' ).waitFor( { state: 'visible' } );
+		await page.locator( '#vector-page-tools-dropdown-checkbox' ).uncheck();
 		await page.setViewportSize( { width: 1600, height: 900 } );
 		await toolsLandmark.waitFor( { state: 'hidden' } );
 		await page.evaluate( () => {
