@@ -19,7 +19,7 @@
 			"timeout-minutes": 20,
 			"steps": [
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"repository": "wikimedia/mediawiki",
 						"ref": "1.43.12",
@@ -28,14 +28,14 @@
 					}
 				},
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"path": ".header-lab/mediawiki/skins/Vector",
 						"persist-credentials": false
 					}
 				},
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"repository": "wikidebates/wikidebates-core",
 						"ref": "3a5b04ab41090ae726c2d2fc68d94d4eed6b155c",
@@ -44,7 +44,7 @@
 					}
 				},
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"repository": "wikidebates/wikidebates-mediawiki-farm",
 						"ref": "b657c25b9ff7440efda11b93b7121e80d5fd4bb8",
@@ -63,7 +63,7 @@
 					}
 				},
 				{
-					"uses": "actions/setup-node@v7.1.0",
+					"uses": "actions/setup-node@v7.2.0",
 					"with": {
 						"node-version": "22",
 						"cache": "npm",

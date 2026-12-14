@@ -37,7 +37,7 @@
 			"timeout-minutes": 20,
 			"steps": [
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"repository": "wikimedia/mediawiki",
 						"ref": "1.43.12",
@@ -46,14 +46,14 @@
 					}
 				},
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"path": ".appearance-lab/mediawiki/skins/Vector",
 						"persist-credentials": false
 					}
 				},
 				{
-					"uses": "actions/checkout@v7.0.1",
+					"uses": "actions/checkout@v7",
 					"with": {
 						"repository": "wikidebates/wikidebates-core",
 						"ref": "47fece6d1597f549dee5b7bf154c46006e143d95",
@@ -71,7 +71,7 @@
 					}
 				},
 				{
-					"uses": "actions/setup-node@v7.1.0",
+					"uses": "actions/setup-node@v7.2.0",
 					"with": {
 						"node-version": "22",
 						"cache": "npm",
