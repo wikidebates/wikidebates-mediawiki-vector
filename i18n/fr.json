@@ -56,7 +56,7 @@
 	"vector-action-unprotect": "Changer la protection",
 	"vector-view-create": "Créer",
 	"vector-view-edit": "Modifier",
-	"vector-view-history": "Voir l’historique",
+	"vector-view-history": "Historique",
 	"vector-view-view": "Lire",
 	"vector-view-viewsource": "Voir la source",
 	"vector-jumptonavigation": "Aller à la navigation",
@@ -117,5 +117,5 @@
 	"vector-night-mode-issue-reporting-link-notification": "Rapport reçu !",
 	"vector-night-mode-issue-reporting-preload-title": "Erreur de mode sombre $1",
 	"vector-night-mode-issue-reporting-preload-content": "<!--\nInstructions\nVeuillez décrire comment les couleurs du mode sombre rendent Wikipédia difficile à lire.\nVeuillez inclure la section de l'article où vous avez trouvé le problème.\n--> \n'''Description du problème'''",
-	"vector-night-mode-beta-tag": "(bêta)"
+	"vector-night-mode-beta-tag": ""
 }
